@@ -15,7 +15,7 @@ const tokenAddress =
 
 describe('transfer-base-token-step', () => {
   it('Should create transfer-base-token step with amount', async () => {
-    const transferStep = new TransferBaseTokenStep(toAddress, amount);
+    const step = new TransferBaseTokenStep(toAddress, amount);
 
     const stepInput: StepInput = {
       networkName: NetworkName.Ethereum,
@@ -30,7 +30,7 @@ describe('transfer-base-token-step', () => {
       ],
       nfts: [],
     };
-    const output = await transferStep.getValidStepOutput(stepInput);
+    const output = await step.getValidStepOutput(stepInput);
 
     expect(output.name).to.equal('Transfer Base Token');
     expect(output.description).to.equal(
@@ -75,7 +75,7 @@ describe('transfer-base-token-step', () => {
   });
 
   it('Should create transfer-base-token step without amount', async () => {
-    const transferStep = new TransferBaseTokenStep(toAddress);
+    const step = new TransferBaseTokenStep(toAddress);
 
     const stepInput: StepInput = {
       networkName: NetworkName.Ethereum,
@@ -90,7 +90,7 @@ describe('transfer-base-token-step', () => {
       ],
       nfts: [],
     };
-    const output = await transferStep.getValidStepOutput(stepInput);
+    const output = await step.getValidStepOutput(stepInput);
 
     // Transferred
     expect(output.spentERC20Amounts).to.deep.equal([
@@ -119,7 +119,7 @@ describe('transfer-base-token-step', () => {
   });
 
   it('Should test transfer-base-token step error cases', async () => {
-    const transferStep = new TransferBaseTokenStep(toAddress, amount);
+    const step = new TransferBaseTokenStep(toAddress, amount);
 
     // No matching erc20 inputs
     const stepInputNoERC20s: StepInput = {
@@ -135,9 +135,7 @@ describe('transfer-base-token-step', () => {
       ],
       nfts: [],
     };
-    await expect(
-      transferStep.getValidStepOutput(stepInputNoERC20s),
-    ).to.be.rejectedWith(
+    await expect(step.getValidStepOutput(stepInputNoERC20s)).to.be.rejectedWith(
       'Transfer Base Token step failed. No erc20 inputs match step filter.',
     );
 
@@ -156,7 +154,7 @@ describe('transfer-base-token-step', () => {
       nfts: [],
     };
     await expect(
-      transferStep.getValidStepOutput(stepInputLowBalance),
+      step.getValidStepOutput(stepInputLowBalance),
     ).to.be.rejectedWith(
       'Transfer Base Token step failed. Specified amount 10000 exceeds balance 2000.',
     );
