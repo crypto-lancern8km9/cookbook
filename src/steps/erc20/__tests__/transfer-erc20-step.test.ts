@@ -66,6 +66,7 @@ describe('transfer-erc20-step', () => {
         to: '0xe76C6c83af64e4C60245D8C7dE953DF673a7A33D',
       },
     ]);
+    expect(output.populatedTransactions[0].to).to.equal(tokenAddress);
   });
 
   it('Should create transfer-erc20 step without amount', async () => {
@@ -111,7 +112,7 @@ describe('transfer-erc20-step', () => {
     ]);
   });
 
-  it('Should test transfer erc20 step error cases', async () => {
+  it('Should test transfer-erc20 step error cases', async () => {
     const transferStep = new TransferERC20Step(toAddress, tokenAddress, amount);
 
     // No matching erc20 inputs
@@ -142,7 +143,7 @@ describe('transfer-erc20-step', () => {
     await expect(
       transferStep.getValidStepOutput(stepInputLowBalance),
     ).to.be.rejectedWith(
-      'Transfer ERC20 step failed. Specified amount for step 10000 exceeds balance 2000.',
+      'Transfer ERC20 step failed. Specified amount 10000 exceeds balance 2000.',
     );
   });
 });
