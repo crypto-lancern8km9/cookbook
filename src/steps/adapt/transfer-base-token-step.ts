@@ -1,12 +1,13 @@
+import { BigNumber } from 'ethers';
 import { RelayAdaptContract } from '../../contract/adapt/relay-adapt-contract';
 import {
+  RecipeERC20AmountRecipient,
   StepInput,
-  StepOutputERC20Amount,
   UnvalidatedStepOutput,
 } from '../../models/export-models';
 import { compareERC20Info } from '../../utils/token';
 import { Step } from '../step';
-import { getWrappedBaseToken } from './wrap-util';
+import { getBaseToken } from './wrap-util';
 import { PopulatedTransaction } from '@ethersproject/contracts';
 
 export class TransferBaseTokenStep extends Step {
@@ -17,9 +18,12 @@ export class TransferBaseTokenStep extends Step {
 
   private readonly toAddress: string;
 
-  constructor(toAddress: string) {
+  private readonly amount: Optional<BigNumber>;
+
+  constructor(toAddress: string, amount?: BigNumber) {
     super();
     this.toAddress = toAddress;
+    this.amount = amount;
   }
 
   protected async getStepOutput(
@@ -27,27 +31,29 @@ export class TransferBaseTokenStep extends Step {
   ): Promise<UnvalidatedStepOutput> {
     const { networkName, erc20Amounts } = input;
 
-    const wrappedBaseToken = getWrappedBaseToken(networkName);
+    const baseToken = getBaseToken(networkName);
 
     const { erc20AmountForStep, unusedERC20Amounts } =
       this.getValidInputERC20Amount(erc20Amounts, erc20Amount =>
-        compareERC20Info(erc20Amount, wrappedBaseToken),
+        compareERC20Info(erc20Amount, baseToken),
       );
 
     const contract = new RelayAdaptContract(input.networkName);
 
     const populatedTransactions: PopulatedTransaction[] = [
-      await contract.createBaseTokenTransfer(this.toAddress),
+      await contract.createBaseTokenTransfer(this.toAddress, this.amount),
     ];
-    const unwrappedBaseToken: StepOutputERC20Amount = {
-      ...erc20AmountForStep,
-      isBaseToken: true,
+
+    const transferredBaseToken: RecipeERC20AmountRecipient = {
+      ...baseToken,
+      amount: this.amount ?? erc20AmountForStep.expectedBalance,
+      recipient: this.toAddress,
     };
 
     return {
       populatedTransactions,
-      spentERC20Amounts: [],
-      outputERC20Amounts: [unwrappedBaseToken, ...unusedERC20Amounts],
+      spentERC20Amounts: [transferredBaseToken],
+      outputERC20Amounts: unusedERC20Amounts,
       spentNFTs: [],
       outputNFTs: input.nfts,
       feeERC20AmountRecipients: [],
