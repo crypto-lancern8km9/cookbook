@@ -35,6 +35,7 @@ export class BeefyDepositStep extends Step {
       vaultContractAddress,
       vaultTokenAddress,
       vaultRate,
+      depositFee,
     } = this.vault;
     const { erc20Amounts } = input;
 
@@ -47,37 +48,48 @@ export class BeefyDepositStep extends Step {
         erc20Amount =>
           compareERC20Info(erc20Amount, depositERC20Info) &&
           isApprovedForSpender(erc20Amount, vaultContractAddress),
-        undefined,
+        undefined, // amount
       );
 
     const contract = new BeefyVaultContract(vaultContractAddress);
     const populatedTransaction = await contract.createDepositAll();
 
-    const depositERC20AmountRecipient: RecipeERC20AmountRecipient = {
-      ...depositERC20Info,
-      amount: erc20AmountForStep.expectedBalance,
-      recipient: `${vaultName} (${vaultID})`,
-    };
+    const depositFeeBasisPoints = BigNumber.from(depositFee * 10000);
+    const depositAmount = erc20AmountForStep.expectedBalance;
+    const depositFeeAmount = BigNumber.from(depositAmount)
+      .mul(depositFeeBasisPoints)
+      .div(10000);
+    const depositAmountAfterFee = depositAmount.sub(depositFeeAmount);
 
     const decimalsAdjustment = BigNumber.from(10).pow(depositERC20Decimals);
-    const expectedBalance = BigNumber.from(erc20AmountForStep.expectedBalance)
+    const expectedBalance = BigNumber.from(depositAmountAfterFee)
       .mul(decimalsAdjustment)
       .div(vaultRate);
 
+    const spentERC20AmountRecipient: RecipeERC20AmountRecipient = {
+      ...depositERC20Info,
+      amount: depositAmountAfterFee,
+      recipient: `${vaultName} (${vaultID})`,
+    };
     const outputERC20Amount: StepOutputERC20Amount = {
       tokenAddress: vaultTokenAddress,
       expectedBalance,
       minBalance: expectedBalance,
       approvedSpender: undefined,
     };
+    const feeERC20Amount: RecipeERC20AmountRecipient = {
+      ...depositERC20Info,
+      amount: depositFeeAmount,
+      recipient: `${vaultName} Fee`,
+    };
 
     return {
       populatedTransactions: [populatedTransaction],
-      spentERC20Amounts: [depositERC20AmountRecipient],
+      spentERC20Amounts: [spentERC20AmountRecipient],
       outputERC20Amounts: [outputERC20Amount, ...unusedERC20Amounts],
       spentNFTs: [],
       outputNFTs: input.nfts,
-      feeERC20AmountRecipients: [],
+      feeERC20AmountRecipients: [feeERC20Amount],
     };
   }
 }

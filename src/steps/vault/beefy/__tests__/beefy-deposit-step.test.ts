@@ -23,6 +23,8 @@ const vault: BeefyVaultData = {
   vaultTokenAddress: '0x40324434a0b53dd1ED167Ba30dcB6B4bd7a9536d',
   vaultContractAddress: '0x40324434a0b53dd1ED167Ba30dcB6B4bd7a9536d',
   vaultRate: '2000000000000000000', // 2x
+  depositFee: 0.1,
+  withdrawFee: 0,
 };
 
 describe('beefy-deposit-step', () => {
@@ -59,7 +61,7 @@ describe('beefy-deposit-step', () => {
     // Deposited
     expect(output.spentERC20Amounts).to.deep.equal([
       {
-        amount: BigNumber.from('10000'),
+        amount: BigNumber.from('9000'),
         recipient: 'Vault Name (id)',
         tokenAddress,
       },
@@ -69,8 +71,8 @@ describe('beefy-deposit-step', () => {
     expect(output.outputERC20Amounts).to.deep.equal([
       {
         approvedSpender: undefined,
-        expectedBalance: BigNumber.from('5000'),
-        minBalance: BigNumber.from('5000'),
+        expectedBalance: BigNumber.from('4500'),
+        minBalance: BigNumber.from('4500'),
         tokenAddress: vault.vaultTokenAddress,
       },
       {
@@ -84,7 +86,13 @@ describe('beefy-deposit-step', () => {
     expect(output.spentNFTs).to.deep.equal([]);
     expect(output.outputNFTs).to.deep.equal([]);
 
-    expect(output.feeERC20AmountRecipients).to.deep.equal([]);
+    expect(output.feeERC20AmountRecipients).to.deep.equal([
+      {
+        tokenAddress,
+        amount: BigNumber.from('1000'),
+        recipient: 'Vault Name Fee',
+      },
+    ]);
 
     expect(output.populatedTransactions).to.deep.equal([
       {
