@@ -364,7 +364,7 @@ describe('uniswap-v2-add-liquidity-recipe', () => {
       unshieldRecipeNFTs: [],
     };
     await expect(recipe.getRecipeOutput(recipeInputNoMatch)).to.be.rejectedWith(
-      'First input for this recipe must contain ERC20 Amount: 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+      'First input for this recipe must contain ERC20 Amount: 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48.',
     );
   });
 });
