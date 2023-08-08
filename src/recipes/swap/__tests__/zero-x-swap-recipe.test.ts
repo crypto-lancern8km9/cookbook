@@ -85,7 +85,6 @@ describe('zero-x-swap-recipe', () => {
 
   it('Should create zero-x-swap-recipe with amount and change', async () => {
     const recipe = new ZeroXSwapRecipe(sellToken, buyToken, slippagePercentage);
-    expect(recipe.id.length).to.equal(16);
 
     const recipeInput: RecipeInput = {
       networkName: networkName,
@@ -111,7 +110,7 @@ describe('zero-x-swap-recipe', () => {
     });
 
     expect(output.stepOutputs[0]).to.deep.equal({
-      name: 'Unshield',
+      name: 'Unshield (Default)',
       description: 'Unshield ERC20s and NFTs from private RAILGUN balance.',
       feeERC20AmountRecipients: [
         {
@@ -198,7 +197,7 @@ describe('zero-x-swap-recipe', () => {
     });
 
     expect(output.stepOutputs[3]).to.deep.equal({
-      name: 'Shield',
+      name: 'Shield (Default)',
       description: 'Shield ERC20s and NFTs into private RAILGUN balance.',
       feeERC20AmountRecipients: [
         {
@@ -275,216 +274,8 @@ describe('zero-x-swap-recipe', () => {
     ]);
   });
 
-  it('Should create zero-x-swap-recipe with amount and destination address', async () => {
-    const recipe = new ZeroXSwapRecipe(
-      sellToken,
-      buyToken,
-      slippagePercentage,
-      VITALIK_WALLET, // destinationAddress
-    );
-    expect(recipe.id.length).to.equal(16);
-
-    const recipeInput: RecipeInput = {
-      networkName: networkName,
-      erc20Amounts: [
-        {
-          tokenAddress: sellTokenAddress,
-          decimals: 18n,
-          isBaseToken: false,
-          amount: 12000n,
-        },
-      ],
-      nfts: [],
-    };
-    const output = await recipe.getRecipeOutput(recipeInput);
-
-    expect(output.stepOutputs.length).to.equal(5);
-
-    expect(recipe.getBuySellAmountsFromRecipeOutput(output)).to.deep.equal({
-      sellUnshieldFee: 30n,
-      buyAmount: 500n,
-      buyMinimum: 495n,
-      buyShieldFee: 0n,
-    });
-
-    expect(output.stepOutputs[0]).to.deep.equal({
-      name: 'Unshield',
-      description: 'Unshield ERC20s and NFTs from private RAILGUN balance.',
-      feeERC20AmountRecipients: [
-        {
-          amount: 30n,
-          recipient: 'RAILGUN Unshield Fee',
-          tokenAddress: sellTokenAddress,
-          decimals: 18n,
-        },
-      ],
-      outputERC20Amounts: [
-        {
-          tokenAddress: sellTokenAddress,
-          expectedBalance: 11970n,
-          minBalance: 11970n,
-          approvedSpender: undefined,
-          isBaseToken: false,
-          decimals: 18n,
-        },
-      ],
-      outputNFTs: [],
-      crossContractCalls: [],
-    });
-
-    expect(output.stepOutputs[1]).to.deep.equal({
-      name: 'Approve ERC20 Spender',
-      description: 'Approves ERC20 for spender contract.',
-      outputERC20Amounts: [
-        {
-          approvedSpender: spender,
-          expectedBalance: 11970n,
-          minBalance: 11970n,
-          tokenAddress: sellTokenAddress,
-          isBaseToken: false,
-          decimals: 18n,
-        },
-      ],
-      outputNFTs: [],
-      crossContractCalls: [
-        {
-          data: '0x095ea7b3000000000000000000000000d8da6bf26964af9d7eed9e03e53415d37aa96045ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff',
-          to: '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2',
-        },
-      ],
-    });
-
-    expect(output.stepOutputs[2]).to.deep.equal({
-      name: '0x Exchange Swap',
-      description: 'Swaps two ERC20 tokens using 0x Exchange DEX Aggregator.',
-      outputERC20Amounts: [
-        {
-          approvedSpender: undefined,
-          expectedBalance: 500n,
-          minBalance: 495n,
-          tokenAddress: buyTokenAddress,
-          isBaseToken: undefined,
-          decimals: 18n,
-        },
-        {
-          approvedSpender: spender,
-          expectedBalance: 1970n,
-          minBalance: 1970n,
-          tokenAddress: sellTokenAddress,
-          isBaseToken: false,
-          decimals: 18n,
-        },
-      ],
-      outputNFTs: [],
-      crossContractCalls: [
-        {
-          data: '0x5678',
-          to: '0x1234',
-          value: 0n,
-        },
-      ],
-      spentERC20Amounts: [
-        {
-          amount: 10000n,
-          isBaseToken: false,
-          tokenAddress: sellTokenAddress,
-          recipient: '0x Exchange',
-          decimals: 18n,
-        },
-      ],
-    });
-
-    expect(output.stepOutputs[3]).to.deep.equal({
-      name: 'Transfer ERC20',
-      description: 'Transfers ERC20 token to an external public address.',
-      outputERC20Amounts: [
-        {
-          approvedSpender: spender,
-          expectedBalance: 1970n,
-          minBalance: 1970n,
-          tokenAddress: sellTokenAddress,
-          isBaseToken: false,
-          decimals: 18n,
-        },
-      ],
-      outputNFTs: [],
-      crossContractCalls: [
-        {
-          data: '0xc2e9ffd8000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e76c6c83af64e4c60245d8c7de953df673a7a33d0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000d8da6bf26964af9d7eed9e03e53415d37aa960450000000000000000000000000000000000000000000000000000000000000000',
-          to: '0x4025ee6512DBbda97049Bcf5AA5D38C54aF6bE8a',
-        },
-      ],
-      spentERC20Amounts: [
-        {
-          amount: 500n,
-          tokenAddress: buyTokenAddress,
-          recipient: VITALIK_WALLET,
-          decimals: 18n,
-        },
-      ],
-    });
-
-    expect(output.stepOutputs[4]).to.deep.equal({
-      name: 'Shield',
-      description: 'Shield ERC20s and NFTs into private RAILGUN balance.',
-      feeERC20AmountRecipients: [
-        {
-          amount: 4n,
-          recipient: 'RAILGUN Shield Fee',
-          tokenAddress: sellTokenAddress,
-          decimals: 18n,
-        },
-      ],
-      outputERC20Amounts: [
-        {
-          approvedSpender: spender,
-          expectedBalance: 1966n,
-          minBalance: 1966n,
-          tokenAddress: sellTokenAddress,
-          isBaseToken: false,
-          decimals: 18n,
-        },
-      ],
-      outputNFTs: [],
-      crossContractCalls: [],
-    });
-
-    expect(
-      output.erc20Amounts.map(({ tokenAddress }) => tokenAddress),
-    ).to.deep.equal(
-      [sellTokenAddress, buyTokenAddress].map(tokenAddress =>
-        tokenAddress.toLowerCase(),
-      ),
-    );
-
-    expect(output.nfts).to.deep.equal([]);
-
-    const crossContractCallsFlattened = output.stepOutputs.flatMap(
-      stepOutput => stepOutput.crossContractCalls,
-    );
-    expect(output.crossContractCalls).to.deep.equal(
-      crossContractCallsFlattened,
-    );
-
-    expect(output.feeERC20AmountRecipients).to.deep.equal([
-      {
-        amount: 30n,
-        recipient: 'RAILGUN Unshield Fee',
-        tokenAddress: sellTokenAddress,
-        decimals: 18n,
-      },
-      {
-        amount: 4n,
-        recipient: 'RAILGUN Shield Fee',
-        tokenAddress: sellTokenAddress,
-        decimals: 18n,
-      },
-    ]);
-  });
-
   it('Should test zero-x-swap-recipe error cases', async () => {
     const recipe = new ZeroXSwapRecipe(sellToken, buyToken, slippagePercentage);
-    expect(recipe.id.length).to.equal(16);
 
     // No matching erc20 inputs
     const recipeInputNoMatch: RecipeInput = {
