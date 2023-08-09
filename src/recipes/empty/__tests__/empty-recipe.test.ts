@@ -1,11 +1,11 @@
 import chai from 'chai';
 import chaiAsPromised from 'chai-as-promised';
 import { EmptyRecipe } from '../empty-recipe';
-
 import { RecipeInput } from '../../../models/export-models';
 import { NETWORK_CONFIG, NetworkName } from '@railgun-community/shared-models';
 import { setRailgunFees } from '../../../init';
 import {
+  MOCK_RAILGUN_WALLET_ADDRESS,
   MOCK_SHIELD_FEE_BASIS_POINTS,
   MOCK_UNSHIELD_FEE_BASIS_POINTS,
 } from '../../../test/mocks.test';
@@ -29,6 +29,7 @@ describe('empty-recipe', () => {
     const recipe = new EmptyRecipe();
 
     const recipeInput: RecipeInput = {
+      railgunAddress: MOCK_RAILGUN_WALLET_ADDRESS,
       networkName: networkName,
       erc20Amounts: [
         {
@@ -98,7 +99,7 @@ describe('empty-recipe', () => {
       description: 'Shield ERC20s and NFTs into private RAILGUN balance.',
       feeERC20AmountRecipients: [
         {
-          amount: BigInt('29'),
+          amount: 29n,
           recipient: 'RAILGUN Shield Fee',
           tokenAddress,
           decimals: 18n,
@@ -112,6 +113,7 @@ describe('empty-recipe', () => {
           tokenAddress,
           isBaseToken: false,
           decimals: 18n,
+          recipient: undefined,
         },
       ],
       outputNFTs: [],
@@ -119,12 +121,12 @@ describe('empty-recipe', () => {
     });
 
     expect(
-      output.erc20Amounts.map(({ tokenAddress }) => tokenAddress),
+      output.erc20AmountRecipients.map(({ tokenAddress }) => tokenAddress),
     ).to.deep.equal(
       [tokenAddress].map(tokenAddress => tokenAddress.toLowerCase()),
     );
 
-    expect(output.nfts).to.deep.equal([]);
+    expect(output.nftRecipients).to.deep.equal([]);
 
     const crossContractCallsFlattened = output.stepOutputs.flatMap(
       stepOutput => stepOutput.crossContractCalls,
@@ -141,7 +143,7 @@ describe('empty-recipe', () => {
         decimals: 18n,
       },
       {
-        amount: BigInt('29'),
+        amount: 29n,
         recipient: 'RAILGUN Shield Fee',
         tokenAddress,
         decimals: 18n,
